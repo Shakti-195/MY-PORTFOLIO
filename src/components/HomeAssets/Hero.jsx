@@ -1,215 +1,179 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 function Hero({ data, profilePic, resumePdf }) {
   const [isPhotoOpen, setIsPhotoOpen] = useState(false);
-  const [showUI, setShowUI] = useState(true);
-  const [isScrolled, setIsScrolled] = useState(false);
 
-  useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 80);
-    };
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
-
-  const profile = data || {
-    name: 'SHAKTI SINGH',
-    tagline: 'B.TECH CSE (IOTBC)',
-    location: 'LUCKNOW, U.P, INDIA',
-    description: 'Pursuing B.Tech in Computer Science with specialization in IOTBC (collaboration with IBM). Passionate about web development, problem-solving, and building impactful real-world projects.',
-    currentYear: '3rd Year', // 👈 Yeh raha Current Year
-    currentSemester: '6th Sem', // 👈 Yeh raha Current Semester
-    latestSGPA: 8.42,
-    totalProjects: 2,
-    totalSkills: '10+',
-    techStack: ['React', 'Python', 'Java', 'Tailwind', 'SQL', 'Git', 'HTML', 'CSS'],
-    yearData: [
-      { year: '1st Year', cgpa: 8.425 },
-      { year: '2nd Year', cgpa: 8.46 }
-    ]
+  const p = data || {
+    name: 'Shakti Singh',
+    tagline: 'B.Tech CSE (IOTBC)',
+    location: 'Lucknow, India',
+    description: 'Building modern web applications with React, Firebase, and Python. Passionate about scalable systems, clean code, and solving real-world problems.',
+    currentYear: '3rd Year',
+    socialLinks: [],
+    techStack: [],
   };
 
-  const handleDownloadResume = () => {
-    if (!resumePdf) {
-      window.open('/resume.pdf', '_blank');
-      return;
-    }
-    try {
-      const link = document.createElement('a');
-      link.href = resumePdf;
-      link.download = `${profile.name}_Resume.pdf`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-    } catch (error) {
-      console.error("Download failed:", error);
-    }
+  const handleDownload = () => {
+    if (!resumePdf) { window.open('/resume.pdf', '_blank'); return; }
+    const link = document.createElement('a');
+    link.href = resumePdf;
+    link.download = `${p.name}_Resume.pdf`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  // Get social links for hero buttons
+  const github = (p.socialLinks || []).find(s => s.url?.toLowerCase().includes('github'));
+  const linkedin = (p.socialLinks || []).find(s => s.url?.toLowerCase().includes('linkedin'));
+
+  // Get top tech skills to display as badges
+  const techBadges = (p.techStack || []).slice(0, 6);
+
+  const stagger = {
+    hidden: { opacity: 0 },
+    visible: { opacity: 1, transition: { staggerChildren: 0.08 } }
+  };
+  const fadeUp = {
+    hidden: { opacity: 0, y: 16 },
+    visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: [0.25, 0.46, 0.45, 0.94] } }
   };
 
   return (
-    <section className="relative w-full min-h-screen flex justify-center overflow-x-hidden bg-[#020617] selection:bg-cyan-500/30" id="home">
+    <section className="relative min-h-screen flex items-center overflow-hidden" id="home" style={{ background: '#0A0A0A' }}>
       
-      {/* --- 1. BACKGROUND ART --- */}
-      <div className="fixed inset-0 z-0 pointer-events-none">
-        <motion.div 
-          animate={{ scale: [1, 1.05, 1] }}
-          transition={{ duration: 12, repeat: Infinity, ease: "easeInOut" }}
-          className="w-full h-full"
-        >
-          <div 
-            className="w-full h-full bg-cover bg-no-repeat opacity-65"
-            style={{ 
-              backgroundImage: `url('https://images.alphacoders.com/605/605592.png')`,
-              backgroundPosition: 'center 5%',
-              backgroundSize: 'cover'
-            }}
-          />
-        </motion.div>
-        <div className="absolute inset-0 bg-gradient-to-b from-black/80 via-transparent to-black/90"></div>
-        <div className="absolute inset-0 bg-black/10 backdrop-blur-[1px]"></div>
+      {/* Background — single subtle gradient */}
+      <div className="absolute inset-0 pointer-events-none overflow-hidden">
+        <div className="absolute top-[-20%] right-[-10%] w-[600px] h-[600px] bg-indigo-600/[0.06] rounded-full blur-[150px] animate-glow-pulse" />
+        <div className="absolute bottom-[-20%] left-[-10%] w-[500px] h-[500px] bg-violet-600/[0.04] rounded-full blur-[130px]" />
       </div>
 
-      {/* --- 2. EYE BUTTON --- */}
-      <AnimatePresence>
-        {!isScrolled && (
-          <div className="fixed top-20 md:top-8 left-6 md:left-8 z-[250]">
-            <motion.button 
-              initial={{ opacity: 0, scale: 0.5 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.5 }}
-              whileHover={{ scale: 1.1 }}
-              whileTap={{ scale: 0.9 }}
-              onClick={() => setShowUI(!showUI)}
-              className="w-12 h-12 bg-black/60 backdrop-blur-3xl text-white rounded-2xl flex items-center justify-center shadow-2xl border border-white/20 transition-all hover:bg-cyan-500/20 active:bg-cyan-500/40"
-            >
-              <span className="text-xl">{showUI ? '👁️' : '👤'}</span>
-            </motion.button>
-          </div>
-        )}
-      </AnimatePresence>
-
-      {/* --- 3. CRYSTAL DASHBOARD --- */}
-      <AnimatePresence mode="wait">
-        {showUI && (
+      <div className="relative z-10 max-w-5xl mx-auto px-5 py-32 lg:py-24 w-full">
+        <div className="grid grid-cols-1 lg:grid-cols-5 gap-12 lg:gap-16 items-center">
+          
+          {/* Left: Content (3 cols) */}
           <motion.div 
-            key="dashboard"
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 20 }}
-            transition={{ duration: 0.4 }}
-            className="w-[92%] max-w-[1350px] mx-auto relative z-10 pt-[15vh] pb-24 h-auto"
+            variants={stagger} initial="hidden" animate="visible"
+            className="lg:col-span-3 space-y-6 text-center lg:text-left"
           >
-            <div className="bg-white/[0.01] backdrop-blur-[12px] border border-white/10 rounded-[3.5rem] p-8 md:p-12 lg:p-16 shadow-[0_0_80px_rgba(0,0,0,0.8)] grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+            {/* Status Badge */}
+            <motion.div variants={fadeUp}>
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/[0.04] border border-white/[0.06]">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                <span className="text-xs font-medium text-[#888]">Open to opportunities</span>
+              </div>
+            </motion.div>
+
+            {/* Name & Title */}
+            <motion.div variants={fadeUp}>
+              <h1 className="text-4xl sm:text-5xl lg:text-[3.5rem] font-bold text-white leading-[1.1] font-display tracking-tight">
+                {p.name}
+              </h1>
+              <p className="mt-3 text-lg sm:text-xl text-[#888] font-medium">
+                Software Engineer & Web Developer
+              </p>
+            </motion.div>
+
+            {/* Description */}
+            <motion.p variants={fadeUp} className="text-[#888] text-base leading-relaxed max-w-lg mx-auto lg:mx-0">
+              {p.description}
+            </motion.p>
+
+            {/* CTA Buttons */}
+            <motion.div variants={fadeUp} className="flex flex-wrap justify-center lg:justify-start gap-3">
+              <a href="#contact" className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium rounded-lg transition-all duration-200 shadow-[0_2px_16px_rgba(99,102,241,0.25)] hover:shadow-[0_4px_24px_rgba(99,102,241,0.35)] active:scale-[0.98]">
+                Get in Touch
+              </a>
+              <button onClick={handleDownload}
+                className="px-5 py-2.5 bg-white/[0.04] hover:bg-white/[0.07] border border-white/[0.06] text-white text-sm font-medium rounded-lg transition-all duration-200 flex items-center gap-2 active:scale-[0.98]">
+                <i className="fa-solid fa-arrow-down text-xs text-indigo-400" />
+                Resume
+              </button>
+              {github && (
+                <a href={github.url} target="_blank" rel="noopener noreferrer"
+                  className="px-5 py-2.5 bg-white/[0.04] hover:bg-white/[0.07] border border-white/[0.06] text-white text-sm font-medium rounded-lg transition-all duration-200 flex items-center gap-2 active:scale-[0.98]">
+                  <i className="fa-brands fa-github text-sm" />
+                  GitHub
+                </a>
+              )}
+            </motion.div>
+
+            {/* Tech Badges */}
+            {techBadges.length > 0 && (
+              <motion.div variants={fadeUp} className="flex flex-wrap justify-center lg:justify-start gap-2 pt-2">
+                {techBadges.map((tech, i) => (
+                  <span key={i} className="px-3 py-1 bg-white/[0.03] border border-white/[0.06] rounded-md text-xs font-medium text-[#888] hover:text-white hover:border-white/[0.1] transition-all duration-200">
+                    {tech}
+                  </span>
+                ))}
+              </motion.div>
+            )}
+          </motion.div>
+
+          {/* Right: Photo (2 cols) */}
+          <motion.div 
+            initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.6, delay: 0.2, ease: [0.25, 0.46, 0.45, 0.94] }}
+            className="lg:col-span-2 flex justify-center"
+          >
+            <div 
+              className="relative group cursor-pointer max-w-[280px] w-full" 
+              onClick={() => profilePic && setIsPhotoOpen(true)}
+            >
+              {/* Subtle glow behind photo */}
+              <div className="absolute -inset-4 bg-gradient-to-br from-indigo-500/10 to-violet-500/10 rounded-3xl blur-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-700" />
               
-              <div className="lg:col-span-7 space-y-8 text-center lg:text-left">
-                <div className="flex flex-wrap justify-center lg:justify-start gap-3 text-[10px] font-black uppercase tracking-widest">
-                  <div className="px-4 py-1.5 rounded-lg bg-cyan-500/10 border border-cyan-400/20 text-cyan-300">
-                    {profile.location} 📍
+              {/* Photo */}
+              <div className="relative rounded-2xl overflow-hidden border border-white/[0.06] bg-[#111] aspect-[3/4]">
+                {profilePic ? (
+                  <img src={profilePic} className="w-full h-full object-cover" alt={`${p.name} — Software Engineer`} loading="eager" />
+                ) : (
+                  <div className="w-full h-full bg-gradient-to-br from-[#111] to-[#1A1A1A] flex items-center justify-center">
+                    <span className="text-5xl font-bold text-white/[0.06] font-display">{p.name?.split(' ').map(w => w[0]).join('')}</span>
                   </div>
-                  {/* --- CURRENT YEAR & SEMESTER BADGE --- */}
-                  <div className="px-4 py-1.5 rounded-lg bg-white/5 border border-white/10 text-white italic">
-                    {profile.currentYear} • {profile.currentSemester}
+                )}
+                {/* Hover overlay */}
+                {profilePic && (
+                  <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300">
+                    <i className="fa-solid fa-expand text-white/60 text-sm" />
                   </div>
-                </div>
-
-                <h1 className="text-4xl md:text-7xl lg:text-8xl font-black text-white italic uppercase tracking-tighter drop-shadow-2xl">
-                  {profile.name}
-                </h1>
-
-                <div className="max-w-2xl mx-auto lg:mx-0 p-8 rounded-[2.5rem] bg-black/50 border-l-4 border-cyan-500 text-slate-100 text-base md:text-lg italic leading-relaxed shadow-xl">
-                  "{profile.description}"
-                </div>
-
-                <div className="flex flex-wrap justify-center lg:justify-start gap-5 pt-4">
-                  <a href="#contact" className="px-10 py-4 bg-white text-black text-[11px] font-black uppercase tracking-[0.2em] rounded-2xl hover:bg-indigo-600 hover:text-white transition-all shadow-xl active:scale-95">
-                    Hire Me
-                  </a>
-                  <button 
-                    onClick={handleDownloadResume}
-                    className="px-10 py-4 bg-white/5 border border-white/10 text-white text-[11px] font-black uppercase tracking-[0.2em] rounded-2xl hover:bg-white/10 transition-all flex items-center gap-3 group"
-                  >
-                    <i className="fa-solid fa-file-pdf text-red-500 text-lg group-hover:scale-110 transition-transform"></i>
-                    Resume
-                  </button>
-                </div>
-
-                <div className="flex justify-center lg:justify-start gap-12 py-8 border-y border-white/5 font-black uppercase italic">
-                   <div className="text-center">
-                      <p className="text-4xl text-cyan-400 leading-none tracking-tighter">{profile.latestSGPA}</p>
-                      <p className="text-[10px] text-slate-500 tracking-widest mt-2">CGPA</p>
-                   </div>
-                   <div className="text-center">
-                      <p className="text-4xl text-white leading-none tracking-tighter">{profile.totalProjects}</p>
-                      <p className="text-[10px] text-slate-500 tracking-widest mt-2">Projects</p>
-                   </div>
-                   <div className="text-center">
-                      <p className="text-4xl text-white leading-none tracking-tighter">{profile.totalSkills}</p>
-                      <p className="text-[10px] text-slate-500 tracking-widest mt-2">Skills</p>
-                   </div>
-                </div>
+                )}
               </div>
 
-              {/* PHOTO SECTION */}
-              <div className="lg:col-span-5 flex flex-col items-center">
-                <motion.div 
-                  whileHover={{ scale: 1.05 }}
-                  className="relative cursor-pointer group mb-12" 
-                  onClick={() => setIsPhotoOpen(true)}
-                >
-                  <div className="absolute -inset-5 rounded-full bg-gradient-to-tr from-cyan-400 via-blue-500 to-indigo-600 animate-spin-slow opacity-30 group-hover:opacity-80 transition-opacity"></div>
-                  <div className="relative z-20 w-44 h-44 md:w-64 md:h-64 rounded-full overflow-hidden border-[6px] border-black shadow-2xl">
-                    {profilePic ? (
-                      <img src={profilePic} className="w-full h-full object-cover" alt="Identity" />
-                    ) : (
-                      <div className="w-full h-full bg-slate-900 flex items-center justify-center text-6xl font-black text-white italic">SS</div>
-                    )}
-                  </div>
-                  <div className="absolute inset-0 z-30 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/20 rounded-full">
-                    <span className="text-white text-3xl">🔍</span>
-                  </div>
-                </motion.div>
-
-                <div className="w-full space-y-4 max-w-[420px]">
-                  {profile.yearData.map((acad, idx) => (
-                    <div key={idx} className="flex justify-between items-center p-6 bg-white/[0.03] rounded-[2.5rem] border border-white/5 group hover:bg-white/10 transition-all">
-                      <span className="text-[11px] font-black text-slate-500 uppercase tracking-widest group-hover:text-white transition-colors">{acad.year}</span>
-                      <span className="text-3xl font-black text-white italic tracking-tighter">
-                        {acad.cgpa} <small className="text-[11px] text-cyan-400 uppercase font-black ml-1">CGPA</small>
-                      </span>
-                    </div>
-                  ))}
-                </div>
+              {/* Location tag */}
+              <div className="flex items-center justify-center gap-1.5 mt-4 text-xs text-[#555]">
+                <i className="fa-solid fa-location-dot text-[10px]" />
+                <span>{p.location}</span>
               </div>
-
             </div>
           </motion.div>
-        )}
-      </AnimatePresence>
+        </div>
 
-      {/* --- 4. PHOTO MODAL --- */}
+        {/* Scroll indicator */}
+        <motion.div 
+          initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1 }}
+          className="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2"
+        >
+          <div className="w-5 h-8 rounded-full border border-white/[0.08] flex justify-center pt-1.5">
+            <motion.div animate={{ y: [0, 8, 0] }} transition={{ duration: 1.5, repeat: Infinity, ease: 'easeInOut' }} className="w-1 h-1.5 bg-indigo-400/60 rounded-full" />
+          </div>
+        </motion.div>
+      </div>
+
+      {/* Photo Modal */}
       <AnimatePresence>
         {isPhotoOpen && (
-          <motion.div 
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             onClick={() => setIsPhotoOpen(false)}
-            className="fixed inset-0 z-[1000] bg-black/95 backdrop-blur-2xl flex items-center justify-center p-4 cursor-zoom-out"
-          >
-            <motion.div 
-              initial={{ scale: 0.8 }} animate={{ scale: 1 }} exit={{ scale: 0.8 }}
-              className="relative max-w-2xl w-full aspect-square rounded-[3rem] overflow-hidden border-4 border-white/10 shadow-2xl"
-            >
-              <img src={profilePic || 'https://via.placeholder.com/800'} className="w-full h-full object-cover" alt="Identity Large" />
+            className="fixed inset-0 z-[1000] bg-black/90 backdrop-blur-xl flex items-center justify-center p-6 cursor-zoom-out">
+            <motion.div initial={{ scale: 0.95 }} animate={{ scale: 1 }} exit={{ scale: 0.95 }}
+              className="max-w-md w-full aspect-[3/4] rounded-2xl overflow-hidden border border-white/[0.06]">
+              <img src={profilePic} className="w-full h-full object-cover" alt={p.name} />
             </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
-
-      <style>{`
-        @keyframes spin-slow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-        .animate-spin-slow { animation: spin-slow 15s linear infinite; }
-      `}</style>
     </section>
   );
 }

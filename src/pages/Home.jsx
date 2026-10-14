@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
 import { db } from '../firebase';
 import { ref, onValue } from "firebase/database";
-import { motion } from 'framer-motion';
 import Hero from '../components/HomeAssets/Hero';
+import About from '../components/HomeAssets/About';
+import Projects from '../components/HomeAssets/Projects';
 import TechStack from '../components/HomeAssets/TechStack';
 import EducationalJourney from '../components/HomeAssets/EducationalJourney';
 
@@ -13,68 +14,64 @@ function Home() {
   useEffect(() => {
     const portfolioRef = ref(db, 'portfolioData');
     
-    const unsubscribe = onValue(portfolioRef, (snapshot) => {
-      const data = snapshot.val();
-      if (data) {
-        setPortfolioData(data);
+    const timeout = setTimeout(() => {
+      if (loading) {
+        console.warn('Firebase timeout — loading with default data.');
+        setLoading(false);
       }
-      setLoading(false);
-    });
+    }, 5000);
 
-    return () => unsubscribe(); 
+    const unsubscribe = onValue(
+      portfolioRef,
+      (snapshot) => {
+        clearTimeout(timeout);
+        const data = snapshot.val();
+        if (data) setPortfolioData(data);
+        setLoading(false);
+      },
+      (error) => {
+        clearTimeout(timeout);
+        console.error('Firebase read failed:', error);
+        setLoading(false);
+      }
+    );
+
+    return () => { clearTimeout(timeout); unsubscribe(); };
   }, []);
 
   if (loading) {
     return (
-      <div className="h-screen w-full flex items-center justify-center bg-slate-950">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-teal-500"></div>
+      <div className="h-screen w-full flex items-center justify-center bg-[#0A0A0A]">
+        <div className="flex flex-col items-center gap-3">
+          <div className="w-8 h-8 border-2 border-indigo-500/30 border-t-indigo-500 rounded-full animate-spin" />
+          <span className="text-xs text-[#555] font-medium">Loading portfolio</span>
+        </div>
       </div>
     );
   }
 
   return (
-    <motion.div 
-      className="home-page"
-      initial="hidden"
-      animate="visible"
-      variants={{
-        hidden: { opacity: 0 },
-        visible: {
-          opacity: 1,
-          transition: {
-            staggerChildren: 0.3
-          }
-        }
-      }}
-    >
-      <motion.div variants={{
-        hidden: { opacity: 0, y: 50 },
-        visible: { opacity: 1, y: 0, transition: { duration: 0.8 } }
-      }}>
-        <Hero 
-          data={portfolioData?.profileData} 
-          profilePic={portfolioData?.profilePic} 
-          resumePdf={portfolioData?.resumePdf} // Added this to enable cloud resume downloads
-        />
-      </motion.div>
-      <motion.div variants={{
-        hidden: { opacity: 0, y: 50 },
-        visible: { opacity: 1, y: 0, transition: { duration: 0.8 } }
-      }}>
-        <TechStack 
-          stack={portfolioData?.profileData?.techStack} 
-          learning={portfolioData?.profileData?.currentlyLearning} 
-        />
-      </motion.div>
-      <motion.div variants={{
-        hidden: { opacity: 0, y: 50 },
-        visible: { opacity: 1, y: 0, transition: { duration: 0.8 } }
-      }}>
-        <EducationalJourney 
-          education={portfolioData?.educationData} 
-        />
-      </motion.div>
-    </motion.div>
+    <div>
+      <Hero 
+        data={portfolioData?.profileData} 
+        profilePic={portfolioData?.profilePic} 
+        resumePdf={portfolioData?.resumePdf}
+      />
+      <About 
+        data={portfolioData?.profileData}
+        aboutData={portfolioData?.aboutData}
+      />
+      <Projects 
+        projects={portfolioData?.projectsData} 
+      />
+      <TechStack 
+        stack={portfolioData?.profileData?.techStack} 
+        learning={portfolioData?.profileData?.currentlyLearning} 
+      />
+      <EducationalJourney 
+        education={portfolioData?.educationData} 
+      />
+    </div>
   );
 }
 

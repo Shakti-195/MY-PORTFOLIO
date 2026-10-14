@@ -2,17 +2,18 @@ import { motion } from 'framer-motion';
 
 function ContactHeader() {
   return (
-    <motion.div 
-      initial={{ opacity: 0, x: -30 }}
-      whileInView={{ opacity: 1, x: 0 }}
-      viewport={{ once: true }}
-      className="space-y-6 mb-12"
+    <motion.div
+      initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
+      transition={{ duration: 0.5 }}
+      className="space-y-4 mb-8"
     >
-      <h2 className="text-6xl md:text-8xl font-black italic text-white uppercase tracking-tighter leading-[0.85]">
-        Let's <span className="text-indigo-500">Talk.</span>
+      <p className="text-indigo-400 text-sm font-medium tracking-wider uppercase font-display">Contact</p>
+      <h2 className="text-3xl sm:text-4xl font-bold text-white font-display tracking-tight leading-[1.1]">
+        Let's{' '}
+        <span className="bg-gradient-to-r from-indigo-400 to-violet-400 bg-clip-text text-transparent">talk.</span>
       </h2>
-      <p className="text-slate-400 text-lg md:text-xl font-medium italic leading-relaxed max-w-md">
-        Have a project in mind or just want to say hi? Drop a message or find me on my socials.
+      <p className="text-[#888] text-base leading-relaxed max-w-md">
+        Have a project in mind or want to discuss opportunities? Drop a message or find me on my socials.
       </p>
     </motion.div>
   );

@@ -2,168 +2,119 @@ import { useState } from 'react';
 import { motion } from 'framer-motion';
 
 function TechStack({ stack, learning }) {
-  // Master Mapping: This ensures that when you type a name in Admin, 
-  // the correct logo, category, and level/gradient are applied.
   const TECH_MAP = {
-    'Python': { category: 'Language', level: 60, logo: 'python/python-original.svg', gradient: 'from-blue-400 to-blue-600' },
-    'Java': { category: 'Language', level: 30, logo: 'java/java-original.svg', gradient: 'from-red-400 to-orange-600' },
-    'JavaScript': { category: 'Language', level: 20, logo: 'javascript/javascript-original.svg', gradient: 'from-yellow-400 to-yellow-600' },
-    'C': { category: 'Language', level: 25, logo: 'c/c-original.svg', gradient: 'from-blue-500 to-blue-700' },
-    'HTML': { category: 'Web', level: 60, logo: 'html5/html5-original.svg', gradient: 'from-orange-400 to-red-600' },
-    'CSS': { category: 'Web', level: 50, logo: 'css3/css3-original.svg', gradient: 'from-blue-400 to-indigo-600' },
-    'React': { category: 'Web', level: 25, logo: 'react/react-original.svg', gradient: 'from-cyan-400 to-blue-600' },
-    'Tailwind CSS': { category: 'Web', level: 30, logo: 'tailwindcss/tailwindcss-original.svg', gradient: 'from-teal-400 to-cyan-600' },
-    'MySQL': { category: 'Database', level: 50, logo: 'mysql/mysql-original.svg', gradient: 'from-blue-500 to-indigo-600' },
-    'Git': { category: 'Tools', level: 40, logo: 'git/git-original.svg', gradient: 'from-orange-500 to-red-600' },
-    'GitHub': { category: 'Tools', level: 40, logo: 'github/github-original.svg', gradient: 'from-slate-600 to-slate-800' },
-    'VS Code': { category: 'Tools', level: 40, logo: 'vscode/vscode-original.svg', gradient: 'from-blue-500 to-blue-700' },
-    'Vite': { category: 'Tools', level: 25, logo: 'vitejs/vitejs-original.svg', gradient: 'from-purple-500 to-violet-600' }
+    'Python': { category: 'Language', logo: 'python/python-original.svg', color: 'from-blue-400 to-blue-600' },
+    'Java': { category: 'Language', logo: 'java/java-original.svg', color: 'from-red-400 to-orange-600' },
+    'JavaScript': { category: 'Language', logo: 'javascript/javascript-original.svg', color: 'from-yellow-400 to-yellow-600' },
+    'C': { category: 'Language', logo: 'c/c-original.svg', color: 'from-blue-500 to-blue-700' },
+    'HTML': { category: 'Web', logo: 'html5/html5-original.svg', color: 'from-orange-400 to-red-600' },
+    'CSS': { category: 'Web', logo: 'css3/css3-original.svg', color: 'from-blue-400 to-indigo-600' },
+    'React': { category: 'Web', logo: 'react/react-original.svg', color: 'from-cyan-400 to-blue-600' },
+    'Tailwind CSS': { category: 'Web', logo: 'tailwindcss/tailwindcss-original.svg', color: 'from-teal-400 to-cyan-600' },
+    'MySQL': { category: 'Database', logo: 'mysql/mysql-original.svg', color: 'from-blue-500 to-indigo-600' },
+    'Firebase': { category: 'Database', logo: 'firebase/firebase-plain.svg', color: 'from-amber-400 to-orange-600' },
+    'Git': { category: 'Tools', logo: 'git/git-original.svg', color: 'from-orange-500 to-red-600' },
+    'GitHub': { category: 'Tools', logo: 'github/github-original.svg', color: 'from-slate-400 to-slate-600' },
+    'VS Code': { category: 'Tools', logo: 'vscode/vscode-original.svg', color: 'from-blue-500 to-blue-700' },
+    'Vite': { category: 'Tools', logo: 'vitejs/vitejs-original.svg', color: 'from-purple-500 to-violet-600' },
+    'Node.js': { category: 'Backend', logo: 'nodejs/nodejs-original.svg', color: 'from-green-500 to-emerald-600' },
   };
 
-  // Convert the array of strings from props into the full object format
   const technologies = (stack || []).map(name => {
-    const info = TECH_MAP[name] || { 
-      category: 'Other', 
-      level: 20, 
-      logo: 'chrome/chrome-original.svg', 
-      gradient: 'from-slate-400 to-slate-600' 
+    const info = TECH_MAP[name] || { category: 'Other', logo: null, color: 'from-slate-400 to-slate-600' };
+    return { 
+      name, 
+      ...info, 
+      logo: info.logo ? `https://cdn.jsdelivr.net/gh/devicons/devicon/icons/${info.logo}` : null 
     };
-    return { name, ...info, logo: `https://cdn.jsdelivr.net/gh/devicons/devicon/icons/${info.logo}` };
   });
 
-  const categories = ['All', 'Language', 'Web', 'Database', 'Tools'];
-  const [activeFilter, setActiveFilter] = useState('All');
+  const categories = ['All', ...new Set(technologies.map(t => t.category))];
+  const [active, setActive] = useState('All');
+  const filtered = active === 'All' ? technologies : technologies.filter(t => t.category === active);
 
-  const filteredTech = activeFilter === 'All' 
-    ? technologies 
-    : technologies.filter(tech => tech.category === activeFilter);
-
-  const getSkillLabel = (level) => {
-    if (level >= 60) return { text: 'Proficient', color: 'from-green-500 to-emerald-500', textColor: 'text-green-600 dark:text-green-400' };
-    if (level >= 40) return { text: 'Intermediate', color: 'from-blue-500 to-cyan-500', textColor: 'text-blue-600 dark:text-blue-400' };
-    if (level >= 25) return { text: 'Learning', color: 'from-yellow-500 to-orange-500', textColor: 'text-yellow-600 dark:text-yellow-400' };
-    return { text: 'Beginner', color: 'from-orange-500 to-red-500', textColor: 'text-orange-600 dark:text-orange-400' };
+  const fadeUp = {
+    hidden: { opacity: 0, y: 16 },
+    visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: [0.25, 0.46, 0.45, 0.94] } }
   };
 
   return (
-    <section className="relative py-24 px-6 bg-gradient-to-br from-slate-50 via-white to-slate-100 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 overflow-hidden" id="skills">
-      {/* Premium Background Effects */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-0 left-0 w-[500px] h-[500px] bg-gradient-to-br from-teal-500/20 to-cyan-500/20 rounded-full blur-3xl animate-pulse"></div>
-        <div className="absolute top-1/2 right-0 w-[600px] h-[600px] bg-gradient-to-br from-blue-500/20 to-purple-500/20 rounded-full blur-3xl animate-pulse" style={{animationDelay: '1s'}}></div>
-      </div>
+    <section className="relative py-24 lg:py-32 px-5 overflow-hidden" id="skills" style={{ background: '#0A0A0A' }}>
+      <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-white/[0.04] to-transparent" />
 
-      <div className="max-w-7xl mx-auto relative z-10">
-        <motion.div 
-          className="text-center mb-20"
-          initial={{ opacity: 0, y: 50 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8 }}
-          viewport={{ once: true }}
-        >
-          <div className="inline-block mb-6 relative">
-            <div className="absolute inset-0 bg-gradient-to-r from-teal-500 to-cyan-500 blur-xl opacity-50"></div>
-            <span className="relative px-6 py-3 bg-gradient-to-r from-teal-500 to-cyan-500 text-white rounded-full text-sm font-bold shadow-xl">
-              ✨ SKILLS & EXPERTISE
-            </span>
-          </div>
-          <h2 className="text-5xl lg:text-7xl font-black text-slate-900 dark:text-white mb-6">
-            My Tech <span className="bg-gradient-to-r from-teal-500 via-cyan-500 to-blue-500 bg-clip-text text-transparent">Arsenal</span>
+      <div className="max-w-5xl mx-auto relative z-10">
+        <motion.div className="mb-12" initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeUp}>
+          <p className="text-indigo-400 text-sm font-medium tracking-wider uppercase mb-3 font-display">Skills</p>
+          <h2 className="text-3xl sm:text-4xl font-bold text-white font-display tracking-tight">
+            Tech{' '}
+            <span className="bg-gradient-to-r from-cyan-400 to-blue-400 bg-clip-text text-transparent">Stack</span>
           </h2>
         </motion.div>
 
         {/* Filters */}
-        <motion.div 
-          className="flex flex-wrap justify-center gap-4 mb-16"
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.2 }}
-          viewport={{ once: true }}
-        >
-          {categories.map((category) => (
-            <button
-              key={category}
-              onClick={() => setActiveFilter(category)}
-              className={`group relative px-8 py-4 rounded-2xl font-bold text-sm uppercase tracking-wider transition-all duration-300 transform hover:scale-105 ${
-                activeFilter === category ? 'text-white shadow-2xl' : 'bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm text-slate-600 dark:text-slate-400 shadow-lg'
-              }`}
+        {categories.length > 1 && (
+          <motion.div className="flex flex-wrap gap-2 mb-10" initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeUp}>
+            {categories.map(c => (
+              <button key={c} onClick={() => setActive(c)}
+                className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-all duration-200 ${
+                  active === c ? 'bg-indigo-600 text-white shadow-[0_2px_12px_rgba(99,102,241,0.25)]' : 'bg-white/[0.03] text-[#888] hover:text-white border border-white/[0.06]'
+                }`}>
+                {c}
+              </button>
+            ))}
+          </motion.div>
+        )}
+
+        {/* Grid — Clean cards, no progress bars */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+          {filtered.map((tech, i) => (
+            <motion.div key={tech.name}
+              initial="hidden" whileInView="visible" viewport={{ once: true }}
+              variants={{ ...fadeUp, visible: { ...fadeUp.visible, transition: { ...fadeUp.visible.transition, delay: i * 0.03 } } }}
+              className="group p-4 bg-white/[0.02] rounded-xl border border-white/[0.05] hover:border-white/[0.1] hover:bg-white/[0.03] transition-all duration-200"
             >
-              {activeFilter === category && <div className="absolute inset-0 bg-gradient-to-r from-teal-600 to-cyan-600 rounded-2xl"></div>}
-              <span className="relative z-10">{category}</span>
-            </button>
+              <div className="flex items-center gap-3">
+                {tech.logo ? (
+                  <div className="w-9 h-9 bg-white/[0.04] rounded-lg p-1.5 group-hover:scale-105 transition-transform duration-200 shrink-0">
+                    <img src={tech.logo} alt={tech.name} className="w-full h-full object-contain" loading="lazy" />
+                  </div>
+                ) : (
+                  <div className={`w-9 h-9 rounded-lg bg-gradient-to-br ${tech.color} flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform duration-200`}>
+                    <span className="text-white text-xs font-bold">{tech.name.charAt(0)}</span>
+                  </div>
+                )}
+                <div className="min-w-0">
+                  <h3 className="text-sm font-medium text-white truncate">{tech.name}</h3>
+                  <p className="text-[10px] text-[#555] font-medium uppercase tracking-wider">{tech.category}</p>
+                </div>
+              </div>
+            </motion.div>
           ))}
-        </motion.div>
+        </div>
 
-        {/* Tech Grid */}
-        <motion.div 
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8"
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true }}
-          variants={{
-            hidden: { opacity: 0 },
-            visible: {
-              opacity: 1,
-              transition: {
-                staggerChildren: 0.1
-              }
-            }
-          }}
-        >
-          {filteredTech.map((tech, idx) => {
-            const skillInfo = getSkillLabel(tech.level);
-            return (
-              <motion.div 
-                key={idx} 
-                className="group relative"
-                variants={{
-                  hidden: { opacity: 0, y: 50 },
-                  visible: { opacity: 1, y: 0, transition: { duration: 0.6 } }
-                }}
-              >
-                <div className={`absolute -inset-1 bg-gradient-to-r ${tech.gradient} rounded-3xl blur-lg opacity-25 group-hover:opacity-75 transition duration-500`}></div>
-                <div className="relative h-full bg-white dark:bg-slate-800 p-8 rounded-3xl border border-slate-200 dark:border-slate-700 transition-all duration-300 group-hover:-translate-y-2">
-                  <div className="mb-6 flex justify-between items-start">
-                    <div className="w-16 h-16 p-3 bg-white dark:bg-slate-700 rounded-2xl shadow-lg">
-                      <img src={tech.logo} alt={tech.name} className="w-full h-full object-contain" />
-                    </div>
-                    <div className={`px-3 py-1 rounded-lg bg-gradient-to-r ${skillInfo.color} text-[10px] font-black text-white shadow-md`}>
-                      {tech.level}%
-                    </div>
-                  </div>
-                  <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">{tech.name}</h3>
-                  <span className={`inline-block px-3 py-1 rounded-md text-[10px] font-bold uppercase tracking-widest ${skillInfo.textColor} bg-slate-100 dark:bg-slate-700 mb-6`}>
-                    {skillInfo.text}
+        {/* Currently Learning */}
+        {learning?.length > 0 && (
+          <motion.div className="mt-12" initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeUp}>
+            <div className="bg-white/[0.02] border border-white/[0.06] rounded-2xl p-6 lg:p-8">
+              <h3 className="text-sm font-semibold text-white mb-4 font-display">Currently Exploring</h3>
+              <div className="flex flex-wrap gap-2">
+                {learning.map((t, i) => (
+                  <span key={i} className="px-3 py-1.5 bg-white/[0.04] rounded-lg text-sm font-medium text-[#888] border border-white/[0.06] hover:text-white hover:border-white/[0.1] transition-all duration-200">
+                    📚 {t}
                   </span>
-                  <div className="h-2 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
-                    <div className={`h-full bg-gradient-to-r ${skillInfo.color} rounded-full transition-all duration-1000 ease-out`} style={{ width: `${tech.level}%` }}></div>
-                  </div>
-                </div>
-              </motion.div>
-            );
-          })}
-        </motion.div>
-
-        {/* Currently Exploring (Syncing Learning Props) */}
-        <motion.div 
-          className="mt-24 relative"
-          initial={{ opacity: 0, scale: 0.9 }}
-          whileInView={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.8, delay: 0.3 }}
-          viewport={{ once: true }}
-        >
-          <div className="absolute inset-0 bg-gradient-to-r from-teal-600 to-cyan-600 rounded-3xl blur-2xl opacity-50"></div>
-          <div className="relative bg-gradient-to-r from-teal-600 via-cyan-600 to-blue-600 rounded-3xl p-12 text-center">
-            <h3 className="text-4xl font-black text-white mb-8">Currently Exploring</h3>
-            <div className="flex flex-wrap justify-center gap-4">
-              {(learning || []).map((tech, idx) => (
-                <div key={idx} className="relative px-8 py-4 bg-white/20 backdrop-blur-md text-white rounded-2xl font-bold border-2 border-white/30 shadow-xl">
-                  📚 {tech}
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
-          </div>
-        </motion.div>
+          </motion.div>
+        )}
+
+        {/* Empty state */}
+        {technologies.length === 0 && (
+          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeUp}
+            className="text-center py-16 bg-white/[0.02] border border-dashed border-white/[0.06] rounded-2xl">
+            <p className="text-[#888] text-sm">Skills will appear here once added through the admin panel.</p>
+          </motion.div>
+        )}
       </div>
     </section>
   );

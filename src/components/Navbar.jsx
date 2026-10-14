@@ -1,190 +1,138 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { db } from '../firebase';
+import { ref, onValue } from "firebase/database";
 
 function Navbar() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [activeSection, setActiveSection] = useState('home');
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [showNotifications, setShowNotifications] = useState(false);
-  const [hasUpdate, setHasUpdate] = useState(true);
-  const notificationRef = useRef(null);
+  const [profileName, setProfileName] = useState('Shakti Singh');
 
-  // Informative Data for Activity Hub
-  const activityLogs = [
-    { id: 1, type: 'System', msg: 'Cloud Sync V3.0 Active', status: 'Live', color: 'text-emerald-400' },
-    { id: 2, type: 'Identity', msg: 'Resume Data Refreshed', status: 'Synced', color: 'text-indigo-400' },
-    { id: 3, type: 'Database', msg: 'Project Buffer Updated', status: 'Ready', color: 'text-cyan-400' }
-  ];
+  useEffect(() => {
+    const nameRef = ref(db, 'portfolioData/profileData/name');
+    const unsubscribe = onValue(nameRef, (snapshot) => {
+      const name = snapshot.val();
+      if (name) setProfileName(name);
+    });
+    return () => unsubscribe();
+  }, []);
 
   useEffect(() => {
     const handleScroll = () => {
-      setIsScrolled(window.scrollY > 50);
-      
-      const sections = ['home', 'about', 'projects', 'contact'];
-      const current = sections.find(section => {
-        const element = document.getElementById(section);
-        if (element) {
-          const rect = element.getBoundingClientRect();
-          return rect.top <= 100 && rect.bottom >= 100;
+      setIsScrolled(window.scrollY > 20);
+      const sections = ['home', 'about', 'projects', 'skills', 'journey', 'contact'];
+      for (let i = sections.length - 1; i >= 0; i--) {
+        const el = document.getElementById(sections[i]);
+        if (el) {
+          const r = el.getBoundingClientRect();
+          if (r.top <= 150) { setActiveSection(sections[i]); break; }
         }
-        return false;
-      });
-      if (current) setActiveSection(current);
-    };
-
-    const handleClickOutside = (event) => {
-      if (notificationRef.current && !notificationRef.current.contains(event.target)) {
-        setShowNotifications(false);
       }
     };
-
-    window.addEventListener('scroll', handleScroll);
-    window.addEventListener('mousedown', handleClickOutside);
-    return () => {
-      window.removeEventListener('scroll', handleScroll);
-      window.removeEventListener('mousedown', handleClickOutside);
-    };
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  const smoothScroll = (e, targetId) => {
+  const scroll = (e, id) => {
     e.preventDefault();
-    const element = document.getElementById(targetId);
-    if (element) {
-      element.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      setIsMenuOpen(false);
-    }
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setIsMenuOpen(false);
   };
 
-  const navLinks = [
+  const links = [
     { id: 'home', label: 'Home' },
     { id: 'about', label: 'About' },
     { id: 'projects', label: 'Projects' },
+    { id: 'skills', label: 'Skills' },
     { id: 'contact', label: 'Contact' },
   ];
 
+  const firstName = profileName.split(' ')[0];
+  const firstLetter = profileName.charAt(0).toUpperCase();
+
   return (
-    <nav className={`fixed top-0 left-0 w-full z-[200] transition-all duration-500 ${
-        isScrolled ? 'bg-[#020617]/90 backdrop-blur-xl border-b border-white/5 py-4 shadow-2xl' : 'bg-transparent py-8'
+    <nav 
+      className={`fixed top-0 left-0 w-full z-[200] transition-all duration-300 ${isScrolled ? 'py-2' : 'py-4'}`}
+      role="navigation" 
+      aria-label="Main navigation"
+    >
+      <div className={`max-w-5xl mx-auto px-5 transition-all duration-300 ${
+        isScrolled 
+          ? 'bg-[#0A0A0A]/80 backdrop-blur-2xl border border-white/[0.04] rounded-2xl mx-4 lg:mx-auto' 
+          : ''
       }`}>
-      <div className="max-w-7xl mx-auto px-8 flex items-center justify-between">
-        
-        {/* --- DYNAMIC LOGO --- */}
-        <div 
-          className="flex items-center gap-3 group cursor-pointer" 
-          onClick={(e) => smoothScroll(e, 'home')}
-        >
-          <div className="w-11 h-11 bg-indigo-600 rounded-2xl flex items-center justify-center shadow-[0_0_30px_rgba(79,70,229,0.4)] group-hover:rotate-12 transition-all">
-            <span className="text-white font-black text-2xl italic">S</span>
-          </div>
-          <div className="flex flex-col leading-none">
-            <span className="text-[9px] font-black uppercase tracking-[0.5em] text-indigo-400 opacity-80 group-hover:text-cyan-400 transition-colors">Portfolio of</span>
-            <span className="text-2xl font-black italic tracking-tighter text-white uppercase">SHAKTI</span>
-          </div>
-        </div>
+        <div className={`flex items-center justify-between ${isScrolled ? 'py-2.5' : 'py-0'}`}>
+          
+          {/* Logo */}
+          <button onClick={(e) => scroll(e, 'home')} className="flex items-center gap-2.5 group" aria-label="Go to top">
+            <div className="w-8 h-8 bg-gradient-to-br from-indigo-500 to-violet-600 rounded-lg flex items-center justify-center group-hover:shadow-[0_0_20px_rgba(99,102,241,0.3)] transition-all duration-500">
+              <span className="text-white font-semibold text-sm font-display">{firstLetter}</span>
+            </div>
+            <span className="text-sm font-semibold text-white font-display tracking-tight hidden sm:block">
+              {firstName}<span className="text-indigo-400">.</span>
+            </span>
+          </button>
 
-        {/* --- DESKTOP NAV --- */}
-        <ul className="hidden lg:flex items-center gap-1 bg-white/[0.03] p-1.5 rounded-2xl border border-white/10 backdrop-blur-md">
-          {navLinks.map((link) => (
-            <li key={link.id}>
-              <a href={`#${link.id}`} onClick={(e) => smoothScroll(e, link.id)}
-                className={`px-7 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-[0.25em] transition-all duration-300 ${
-                  activeSection === link.id ? 'bg-indigo-600 text-white shadow-lg' : 'text-slate-500 hover:text-white hover:bg-white/5'
-                }`}>
-                {link.label}
-              </a>
-            </li>
-          ))}
-        </ul>
-
-        {/* --- RIGHT ACTION HUB --- */}
-        <div className="hidden lg:flex items-center" ref={notificationRef}>
-          <div className="relative">
-            <button
-              onClick={() => { setShowNotifications(!showNotifications); setHasUpdate(false); }}
-              className={`relative w-12 h-12 rounded-2xl flex items-center justify-center transition-all duration-500 border ${
-                showNotifications ? 'bg-indigo-600 border-indigo-400 shadow-2xl' : 'bg-white/5 border-white/10 text-slate-400 hover:text-white'
-              }`}
-            >
-              <div className="relative">
-                <i className={`fa-solid fa-tower-broadcast text-lg ${showNotifications ? 'text-white' : 'group-hover:text-indigo-400'}`}></i>
-                {hasUpdate && (
-                  <span className="absolute -top-1.5 -right-1.5 flex h-3.5 w-3.5">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
-                    <span className="relative inline-flex rounded-full h-3.5 w-3.5 bg-red-500 border-2 border-[#020617]"></span>
-                  </span>
+          {/* Desktop Links */}
+          <div className="hidden md:flex items-center gap-1">
+            {links.map(l => (
+              <a key={l.id} href={`#${l.id}`} onClick={(e) => scroll(e, l.id)}
+                className={`relative px-3.5 py-2 rounded-lg text-[13px] font-medium transition-all duration-200 ${
+                  activeSection === l.id
+                    ? 'text-white'
+                    : 'text-[#888] hover:text-white'
+                }`}
+                aria-current={activeSection === l.id ? 'page' : undefined}
+              >
+                {l.label}
+                {activeSection === l.id && (
+                  <motion.div layoutId="activeNav" className="absolute bottom-0 left-1/2 -translate-x-1/2 w-1 h-1 bg-indigo-400 rounded-full" transition={{ type: 'spring', stiffness: 400, damping: 30 }} />
                 )}
-              </div>
+              </a>
+            ))}
+          </div>
+
+          {/* CTA + Mobile */}
+          <div className="flex items-center gap-3">
+            <a href="#contact" onClick={(e) => scroll(e, 'contact')} 
+              className="hidden md:block px-4 py-2 bg-white/[0.06] hover:bg-white/[0.1] border border-white/[0.06] text-white text-[13px] font-medium rounded-lg transition-all duration-200">
+              Contact
+            </a>
+            <button 
+              onClick={() => setIsMenuOpen(!isMenuOpen)} 
+              className="md:hidden w-9 h-9 flex flex-col items-center justify-center gap-1.5 rounded-lg bg-white/[0.04] border border-white/[0.06]"
+              aria-label={isMenuOpen ? 'Close menu' : 'Open menu'}
+              aria-expanded={isMenuOpen}
+            >
+              <div className={`w-3.5 h-[1.5px] bg-white transition-all duration-200 ${isMenuOpen ? 'rotate-45 translate-y-[4px]' : ''}`} />
+              <div className={`w-3.5 h-[1.5px] bg-white transition-all duration-200 ${isMenuOpen ? 'opacity-0' : ''}`} />
+              <div className={`w-3.5 h-[1.5px] bg-white transition-all duration-200 ${isMenuOpen ? '-rotate-45 -translate-y-[4px]' : ''}`} />
             </button>
-
-            {/* Premium Informative Dropdown */}
-            <AnimatePresence>
-              {showNotifications && (
-                <motion.div 
-                  initial={{ opacity: 0, scale: 0.9, y: 20 }}
-                  animate={{ opacity: 1, scale: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.9, y: 15 }}
-                  className="absolute top-16 right-0 w-80 bg-slate-950/95 backdrop-blur-3xl border border-white/10 rounded-[2.5rem] shadow-[0_40px_100px_rgba(0,0,0,0.8)] overflow-hidden z-[210]"
-                >
-                  <div className="px-7 py-5 border-b border-white/5 bg-white/[0.02] flex justify-between items-center">
-                    <span className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-500">Activity Console</span>
-                    <div className="flex items-center gap-2">
-                      <span className="text-[8px] font-bold text-emerald-400 uppercase tracking-widest">Online</span>
-                      <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                    </div>
-                  </div>
-                  
-                  <div className="p-3 space-y-1">
-                    {activityLogs.map((log) => (
-                      <div key={log.id} className="p-4 hover:bg-white/[0.03] rounded-[1.8rem] transition-all group border border-transparent hover:border-white/5">
-                        <div className="flex flex-col gap-1">
-                          <div className="flex justify-between items-center">
-                            <span className={`text-[8px] font-black uppercase ${log.color}`}>{log.type}</span>
-                            <span className="text-[8px] font-bold text-slate-600 tracking-tighter">{log.status}</span>
-                          </div>
-                          <p className="text-[11px] font-bold text-slate-200 uppercase tracking-tight group-hover:text-white transition-colors">
-                            {log.msg}
-                          </p>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-
-                  <div className="px-7 py-4 bg-indigo-600/10 text-center border-t border-white/5">
-                    <span className="text-[9px] font-black uppercase tracking-widest text-indigo-400">
-                      System Sync Active
-                    </span>
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
           </div>
         </div>
-
-        {/* --- MOBILE BURGER --- */}
-        <button onClick={() => setIsMenuOpen(!isMenuOpen)} className="lg:hidden w-12 h-12 flex flex-col items-center justify-center gap-1.5 bg-white/5 rounded-2xl border border-white/10 transition-all active:scale-90">
-          <div className={`w-5 h-0.5 bg-white transition-all ${isMenuOpen ? 'rotate-45 translate-y-2' : ''}`} />
-          <div className={`w-5 h-0.5 bg-white transition-all ${isMenuOpen ? 'opacity-0' : ''}`} />
-          <div className={`w-5 h-0.5 bg-white transition-all ${isMenuOpen ? '-rotate-45 -translate-y-2' : ''}`} />
-        </button>
       </div>
 
-      {/* --- MOBILE DRAWER --- */}
+      {/* Mobile Menu */}
       <AnimatePresence>
         {isMenuOpen && (
-          <motion.div 
-            initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }}
-            transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-            className="fixed top-0 right-0 h-full w-80 bg-[#020617]/98 backdrop-blur-3xl border-l border-white/10 z-[250] p-12 flex flex-col"
+          <motion.div
+            initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.15 }}
+            className="md:hidden mt-2 mx-4 bg-[#111]/95 backdrop-blur-2xl border border-white/[0.06] rounded-xl p-2 shadow-2xl"
           >
-            <button onClick={() => setIsMenuOpen(false)} className="self-end text-white text-4xl mb-16 hover:text-indigo-400">&times;</button>
-            <div className="flex flex-col gap-10">
-              {navLinks.map((link) => (
-                <a key={link.id} href={`#${link.id}`} onClick={(e) => smoothScroll(e, link.id)}
-                  className={`text-3xl font-black italic uppercase tracking-tighter transition-all ${activeSection === link.id ? 'text-indigo-500 pl-4' : 'text-slate-500'}`}>
-                  {link.label}
-                </a>
-              ))}
-            </div>
+            {links.map(l => (
+              <a key={l.id} href={`#${l.id}`} onClick={(e) => scroll(e, l.id)}
+                className={`block px-4 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${
+                  activeSection === l.id ? 'text-white bg-white/[0.05]' : 'text-[#888]'
+                }`}>
+                {l.label}
+              </a>
+            ))}
+            <a href="#contact" onClick={(e) => scroll(e, 'contact')} 
+              className="block mt-1 px-4 py-2.5 bg-indigo-600 text-white text-sm font-medium rounded-lg text-center">
+              Contact
+            </a>
           </motion.div>
         )}
       </AnimatePresence>

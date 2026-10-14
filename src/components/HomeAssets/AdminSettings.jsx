@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import heic2any from 'heic2any';
 import Cropper from 'react-easy-crop';
 import { db } from '../../firebase'; // 👈 Storage hata diya
-import { ref, set, onValue } from "firebase/database";
+import { ref, set, get, update } from "firebase/database";
 
 // --- HELPER FOR LIVE ICON PREVIEW (Original) ---
 const getLiveIcon = (url) => {
@@ -50,6 +50,11 @@ function AdminSettings({ isOpen, onClose }) {
     college: 'BBDU, Lucknow',
     specialization: 'IOTBC',
     location: 'Lucknow, India',
+    currentYear: '3rd Year',
+    currentSemester: '6th Sem',
+    latestSGPA: 8.42,
+    totalProjects: 2,
+    totalSkills: '10+',
     contactNumbers: [{ label: 'Primary', number: '+91 63872298335' }],
     socialLinks: [
         { name: 'GitHub', url: 'https://github.com/Shakti-195' },
@@ -57,6 +62,7 @@ function AdminSettings({ isOpen, onClose }) {
     ],
     description: 'Pursuing B.Tech in Computer Science with specialization in IOTBC...',
     techStack: [],
+    currentlyLearning: [],
     yearData: [],
     semesterData: []
   });
@@ -64,18 +70,42 @@ function AdminSettings({ isOpen, onClose }) {
   const [profilePic, setProfilePic] = useState(null);
   const [resumePdf, setResumePdf] = useState(null);
 
+  // --- ABOUT DATA ---
+  const [aboutData, setAboutData] = useState({
+    highlights: [
+      { icon: 'fa-solid fa-code', title: 'Web Development', desc: 'Building modern, responsive apps with React, Tailwind, and Firebase.', gradient: 'from-cyan-500 to-blue-600' },
+      { icon: 'fa-solid fa-database', title: 'Backend & Databases', desc: 'Working with Firebase Realtime DB, MySQL, and cloud storage solutions.', gradient: 'from-indigo-500 to-purple-600' },
+      { icon: 'fa-solid fa-brain', title: 'Problem Solving', desc: 'Sharpening logical thinking through DSA and competitive coding.', gradient: 'from-pink-500 to-rose-600' },
+      { icon: 'fa-solid fa-rocket', title: 'Always Learning', desc: 'Exploring new technologies, frameworks, and best practices every day.', gradient: 'from-amber-500 to-orange-600' }
+    ]
+  });
+
+  // --- PROJECTS DATA ---
+  const [projectsData, setProjectsData] = useState([]);
+
+  // --- ONE-TIME DATA LOAD (was onValue live listener — caused overwrite bugs) ---
   useEffect(() => {
     if (isOpen) {
-      const portfolioRef = ref(db, 'portfolioData');
-      onValue(portfolioRef, (snapshot) => {
-        const data = snapshot.val();
-        if (data) {
-          if (data.profileData) setProfileData(data.profileData);
-          if (data.educationData) setEducationData(data.educationData);
-          if (data.profilePic) setProfilePic(data.profilePic);
-          if (data.resumePdf) setResumePdf(data.resumePdf);
+      let cancelled = false;
+      const loadData = async () => {
+        try {
+          const snapshot = await get(ref(db, 'portfolioData'));
+          if (cancelled) return;
+          const data = snapshot.val();
+          if (data) {
+            if (data.profileData) setProfileData(data.profileData);
+            if (data.educationData) setEducationData(data.educationData);
+            if (data.profilePic) setProfilePic(data.profilePic);
+            if (data.resumePdf) setResumePdf(data.resumePdf);
+            if (data.aboutData) setAboutData(data.aboutData);
+            if (data.projectsData) setProjectsData(data.projectsData);
+          }
+        } catch (err) {
+          console.error('Failed to load admin data:', err);
         }
-      });
+      };
+      loadData();
+      return () => { cancelled = true; };
     }
   }, [isOpen]);
 
@@ -99,15 +129,34 @@ function AdminSettings({ isOpen, onClose }) {
     }));
   };
 
+  // --- SAVE: Each field saved individually to handle large Base64 payloads ---
   const saveAllData = async () => {
     try {
       setUploading(true);
-      // Pura data ek saath Database mein push hoga, koi Storage bucket nahi chahiye
-      await set(ref(db, 'portfolioData'), { profileData, educationData, profilePic, resumePdf });
+      setError('');
+      
+      // Save text data first (small payload)
+      await update(ref(db, 'portfolioData'), {
+        profileData,
+        educationData: educationData || null,
+        aboutData,
+        projectsData: projectsData || null,
+      });
+
+      // Save large binary data separately to avoid timeout
+      if (profilePic) {
+        await set(ref(db, 'portfolioData/profilePic'), profilePic);
+      }
+      if (resumePdf) {
+        await set(ref(db, 'portfolioData/resumePdf'), resumePdf);
+      }
+
       setShowSuccess(true);
       setTimeout(() => setShowSuccess(false), 3000);
-      setTimeout(() => window.location.reload(), 1500);
-    } catch (err) { setError('Sync Interrupted'); } finally { setUploading(false); }
+    } catch (err) { 
+      console.error('Save failed:', err);
+      setError('Sync Interrupted: ' + (err.message || 'Unknown error')); 
+    } finally { setUploading(false); }
   };
 
   // --- IMAGE & FILE LOGIC ---
@@ -163,9 +212,86 @@ function AdminSettings({ isOpen, onClose }) {
 
   if (!isOpen) return null;
 
+  // --- ABOUT HIGHLIGHT HELPERS ---
+  const addHighlight = () => {
+    setAboutData(prev => ({
+      ...prev,
+      highlights: [...(prev.highlights || []), { icon: 'fa-solid fa-star', title: '', desc: '', gradient: 'from-cyan-500 to-blue-600' }]
+    }));
+  };
+  const updateHighlight = (idx, field, value) => {
+    setAboutData(prev => ({
+      ...prev,
+      highlights: (prev.highlights || []).map((h, i) => i === idx ? { ...h, [field]: value } : h)
+    }));
+  };
+  const removeHighlight = (idx) => {
+    setAboutData(prev => ({
+      ...prev,
+      highlights: (prev.highlights || []).filter((_, i) => i !== idx)
+    }));
+  };
+
+  // --- PROJECT HELPERS ---
+  const addProject = () => {
+    const newProject = {
+      id: Date.now(),
+      title: '',
+      subtitle: '',
+      description: '',
+      techStack: [],
+      category: 'Web App',
+      status: 'In Progress',
+      image: null,
+      links: { live: '', github: '' },
+      highlights: []
+    };
+    setProjectsData(prev => [newProject, ...(prev || [])]);
+  };
+  const updateProject = (id, field, value) => {
+    setProjectsData(prev => (prev || []).map(p => p.id === id ? { ...p, [field]: value } : p));
+  };
+  const removeProject = (id) => {
+    setProjectsData(prev => (prev || []).filter(p => p.id !== id));
+  };
+  const addProjectTech = (id) => {
+    setProjectsData(prev => (prev || []).map(p => p.id === id ? { ...p, techStack: [...(p.techStack || []), ''] } : p));
+  };
+  const updateProjectTech = (id, idx, value) => {
+    setProjectsData(prev => (prev || []).map(p => p.id === id ? { ...p, techStack: (p.techStack || []).map((t, i) => i === idx ? value : t) } : p));
+  };
+  const removeProjectTech = (id, idx) => {
+    setProjectsData(prev => (prev || []).map(p => p.id === id ? { ...p, techStack: (p.techStack || []).filter((_, i) => i !== idx) } : p));
+  };
+  const addProjectHighlight = (id) => {
+    setProjectsData(prev => (prev || []).map(p => p.id === id ? { ...p, highlights: [...(p.highlights || []), ''] } : p));
+  };
+  const updateProjectHighlight = (id, idx, value) => {
+    setProjectsData(prev => (prev || []).map(p => p.id === id ? { ...p, highlights: (p.highlights || []).map((h, i) => i === idx ? value : h) } : p));
+  };
+  const removeProjectHighlight = (id, idx) => {
+    setProjectsData(prev => (prev || []).map(p => p.id === id ? { ...p, highlights: (p.highlights || []).filter((_, i) => i !== idx) } : p));
+  };
+
+  const GRADIENT_OPTIONS = [
+    'from-cyan-500 to-blue-600',
+    'from-indigo-500 to-purple-600',
+    'from-pink-500 to-rose-600',
+    'from-amber-500 to-orange-600',
+    'from-emerald-500 to-teal-600',
+    'from-violet-500 to-purple-600',
+    'from-red-500 to-pink-600',
+    'from-teal-500 to-cyan-600'
+  ];
+
+  const CATEGORY_OPTIONS = ['Web App', 'Automation', 'Learning', 'Mobile', 'AI/ML', 'Other'];
+  const STATUS_OPTIONS = ['Live', 'In Progress', 'Ongoing', 'Completed', 'Archived'];
+
   const tabs = [
     { id: 'personal', label: 'Identity', icon: '👤' },
-    { id: 'journey', label: 'Timeline', icon: '🚀' },
+    { id: 'about', label: 'About', icon: '🧑‍💻' },
+    { id: 'projects', label: 'Projects', icon: '🚀' },
+    { id: 'journey', label: 'Timeline', icon: '📜' },
     { id: 'media', label: 'Assets', icon: '📸' },
     { id: 'academic', label: 'Grades', icon: '🎓' },
     { id: 'skills', label: 'Arsenal', icon: '⚡' }
@@ -223,6 +349,25 @@ function AdminSettings({ isOpen, onClose }) {
                                 <Input label="Live Location" val={profileData.location} set={v => setProfileData({...profileData, location: v})} />
                                 <Input label="Tagline" val={profileData.tagline} set={v => setProfileData({...profileData, tagline: v})} />
                                 <Input label="Institution" val={profileData.college} set={v => setProfileData({...profileData, college: v})} />
+                                <Input label="Specialization" val={profileData.specialization} set={v => setProfileData({...profileData, specialization: v})} />
+                            </div>
+
+                            {/* Stats & Academic Info */}
+                            <div className="space-y-6 border-l-2 border-violet-500 pl-6 bg-white/[0.02] p-8 rounded-3xl">
+                                <h4 className="text-xs font-black text-violet-500 uppercase tracking-widest">Hero Stats & Academic</h4>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 italic font-medium">
+                                    <Input label="Current Year (e.g. 3rd Year)" val={profileData.currentYear} set={v => setProfileData({...profileData, currentYear: v})} />
+                                    <Input label="Current Semester (e.g. 6th Sem)" val={profileData.currentSemester} set={v => setProfileData({...profileData, currentSemester: v})} />
+                                    <div className="w-full">
+                                        <label className="text-[9px] font-black text-slate-500 uppercase tracking-widest ml-4 mb-2 block italic">Latest SGPA / CGPA</label>
+                                        <input type="number" step="0.01" value={profileData.latestSGPA || ''} onChange={e => setProfileData({...profileData, latestSGPA: parseFloat(e.target.value) || 0})} className="w-full p-4 bg-white/5 border border-white/10 rounded-2xl text-white outline-none focus:border-cyan-500 transition-all italic font-medium" />
+                                    </div>
+                                    <div className="w-full">
+                                        <label className="text-[9px] font-black text-slate-500 uppercase tracking-widest ml-4 mb-2 block italic">Total Projects</label>
+                                        <input type="number" value={profileData.totalProjects || ''} onChange={e => setProfileData({...profileData, totalProjects: parseInt(e.target.value) || 0})} className="w-full p-4 bg-white/5 border border-white/10 rounded-2xl text-white outline-none focus:border-cyan-500 transition-all italic font-medium" />
+                                    </div>
+                                    <Input label="Total Skills (e.g. 10+)" val={profileData.totalSkills} set={v => setProfileData({...profileData, totalSkills: v})} />
+                                </div>
                             </div>
 
                             <div className="space-y-6 border-l-2 border-emerald-500 pl-6 bg-white/[0.02] p-8 rounded-3xl">
@@ -302,6 +447,20 @@ function AdminSettings({ isOpen, onClose }) {
                                         <Input label="Period" val={item.period} set={v => updateEducation(item.id, 'period', v)} />
                                         <Input label="Score" val={item.score} set={v => updateEducation(item.id, 'score', v)} />
                                     </div>
+                                    {/* Description */}
+                                    <div className="mt-4">
+                                        <label className="text-[9px] font-black text-slate-500 uppercase tracking-widest ml-4 mb-2 block italic">Description</label>
+                                        <textarea className="w-full p-4 bg-white/5 border border-white/10 rounded-2xl text-white outline-none focus:border-cyan-500 min-h-[80px] resize-none italic font-medium" value={item.desc || ''} onChange={e => updateEducation(item.id, 'desc', e.target.value)} placeholder="Brief description of this milestone..." />
+                                    </div>
+                                    {/* Color Picker */}
+                                    <div className="mt-4">
+                                        <label className="text-[9px] font-black text-slate-500 uppercase tracking-widest ml-4 mb-3 block italic">Accent Color</label>
+                                        <div className="flex flex-wrap gap-2">
+                                            {Object.keys(THEME_MAP).map(g => (
+                                                <button key={g} onClick={() => updateEducation(item.id, 'color', g)} className={`w-10 h-10 rounded-xl bg-gradient-to-r ${g} border-2 transition-all ${item.color === g ? 'border-white scale-110 shadow-lg' : 'border-transparent opacity-60 hover:opacity-100'}`} />
+                                            ))}
+                                        </div>
+                                    </div>
                                 </div>
                             ))}
                         </div>
@@ -322,17 +481,197 @@ function AdminSettings({ isOpen, onClose }) {
                     )}
 
                     {activeTab === 'skills' && (
-                        <div className="p-8 bg-white/5 rounded-[2.5rem] border border-white/5">
-                            <h4 className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-6 italic">Technical Arsenal</h4>
-                            <div className="flex flex-wrap gap-3">
-                                {(profileData.techStack || []).map((t, i) => (
-                                    <div key={i} className="flex items-center bg-cyan-500/10 border border-cyan-400/30 px-4 py-2 rounded-xl">
-                                        <input className="bg-transparent outline-none text-cyan-400 font-bold w-20 text-xs italic" value={t} onChange={e => updateArray('techStack', i, e.target.value)} />
-                                        <button onClick={() => removeItem('techStack', i)} className="ml-2 text-red-500 font-black">✕</button>
-                                    </div>
-                                ))}
-                                <button onClick={() => addItem('techStack', '')} className="p-2 bg-white/10 rounded-xl text-white font-black hover:bg-white/20">Add +</button>
+                        <div className="space-y-8">
+                            <div className="p-8 bg-white/5 rounded-[2.5rem] border border-white/5">
+                                <h4 className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-6 italic">Technical Arsenal</h4>
+                                <div className="flex flex-wrap gap-3">
+                                    {(profileData.techStack || []).map((t, i) => (
+                                        <div key={i} className="flex items-center bg-cyan-500/10 border border-cyan-400/30 px-4 py-2 rounded-xl">
+                                            <input className="bg-transparent outline-none text-cyan-400 font-bold w-20 text-xs italic" value={t} onChange={e => updateArray('techStack', i, e.target.value)} />
+                                            <button onClick={() => removeItem('techStack', i)} className="ml-2 text-red-500 font-black">✕</button>
+                                        </div>
+                                    ))}
+                                    <button onClick={() => addItem('techStack', '')} className="p-2 bg-white/10 rounded-xl text-white font-black hover:bg-white/20">Add +</button>
+                                </div>
                             </div>
+
+                            {/* Currently Learning Section */}
+                            <div className="p-8 bg-white/5 rounded-[2.5rem] border border-white/5">
+                                <div className="flex justify-between items-center mb-6">
+                                    <h4 className="text-[10px] font-black text-amber-500 uppercase tracking-widest italic">Currently Learning / Exploring</h4>
+                                    <button onClick={() => addItem('currentlyLearning', '')} className="text-[10px] bg-amber-500/10 text-amber-400 px-4 py-1 rounded-full font-bold">+ Add</button>
+                                </div>
+                                <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest mb-4">These appear in the "Currently Exploring" banner below your tech stack.</p>
+                                <div className="flex flex-wrap gap-3">
+                                    {(profileData.currentlyLearning || []).map((t, i) => (
+                                        <div key={i} className="flex items-center bg-amber-500/10 border border-amber-400/30 px-4 py-2 rounded-xl">
+                                            <input className="bg-transparent outline-none text-amber-400 font-bold w-28 text-xs italic" value={t} onChange={e => updateArray('currentlyLearning', i, e.target.value)} placeholder="e.g. Next.js" />
+                                            <button onClick={() => removeItem('currentlyLearning', i)} className="ml-2 text-red-500 font-black">✕</button>
+                                        </div>
+                                    ))}
+                                </div>
+                                {(!profileData.currentlyLearning || profileData.currentlyLearning.length === 0) && (
+                                    <p className="text-[10px] text-slate-600 italic mt-2">No items yet. Click "+ Add" to show what you're currently exploring.</p>
+                                )}
+                            </div>
+                        </div>
+                    )}
+
+                    {activeTab === 'about' && (
+                        <div className="space-y-8">
+                            <div className="flex justify-between items-center">
+                                <h3 className="text-lg font-black text-white italic tracking-tight">About Section — Highlight Cards</h3>
+                                <button onClick={addHighlight} className="text-[10px] bg-indigo-500/10 text-indigo-400 px-5 py-2 rounded-full font-black uppercase tracking-widest hover:bg-indigo-500/20 transition-all">+ Add Card</button>
+                            </div>
+                            <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest">These cards appear in the "About Me" section. Each one showcases a skill area or interest.</p>
+
+                            {(aboutData.highlights || []).map((h, idx) => (
+                                <div key={idx} className="p-8 bg-white/[0.03] rounded-[2.5rem] border border-white/5 relative group">
+                                    <button onClick={() => removeHighlight(idx)} className="absolute top-6 right-6 text-red-500 opacity-0 group-hover:opacity-100 transition-all font-black">✕</button>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 italic">
+                                        <Input label="Title" val={h.title} set={v => updateHighlight(idx, 'title', v)} />
+                                        <Input label="Icon Class (FontAwesome)" val={h.icon} set={v => updateHighlight(idx, 'icon', v)} />
+                                    </div>
+                                    <div className="mt-4 italic">
+                                        <label className="text-[9px] font-black text-slate-500 uppercase tracking-widest ml-4 mb-2 block italic">Description</label>
+                                        <textarea className="w-full p-4 bg-white/5 border border-white/10 rounded-2xl text-white outline-none focus:border-cyan-500 min-h-[80px] resize-none italic font-medium" value={h.desc || ''} onChange={e => updateHighlight(idx, 'desc', e.target.value)} />
+                                    </div>
+                                    <div className="mt-4">
+                                        <label className="text-[9px] font-black text-slate-500 uppercase tracking-widest ml-4 mb-3 block italic">Gradient Theme</label>
+                                        <div className="flex flex-wrap gap-2">
+                                            {GRADIENT_OPTIONS.map(g => (
+                                                <button key={g} onClick={() => updateHighlight(idx, 'gradient', g)} className={`w-10 h-10 rounded-xl bg-gradient-to-r ${g} border-2 transition-all ${h.gradient === g ? 'border-white scale-110 shadow-lg' : 'border-transparent opacity-60 hover:opacity-100'}`} />
+                                            ))}
+                                        </div>
+                                    </div>
+                                    {/* Live Preview */}
+                                    <div className="mt-6 p-5 bg-black/30 rounded-2xl border border-white/5">
+                                        <p className="text-[8px] font-black text-slate-600 uppercase tracking-widest mb-3">Live Preview</p>
+                                        <div className="flex items-center gap-4">
+                                            <div className={`w-10 h-10 rounded-xl bg-gradient-to-r ${h.gradient} flex items-center justify-center shadow-lg shrink-0`}>
+                                                <i className={`${h.icon} text-white text-sm`}></i>
+                                            </div>
+                                            <div>
+                                                <p className="text-sm font-black text-white">{h.title || 'Untitled'}</p>
+                                                <p className="text-[10px] text-slate-400">{h.desc || 'No description yet'}</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+
+                    {activeTab === 'projects' && (
+                        <div className="space-y-8">
+                            <div className="flex justify-between items-center">
+                                <h3 className="text-lg font-black text-white italic tracking-tight">Projects Manager</h3>
+                                <button onClick={addProject} className="text-[10px] bg-purple-500/10 text-purple-400 px-5 py-2 rounded-full font-black uppercase tracking-widest hover:bg-purple-500/20 transition-all">+ Add Project</button>
+                            </div>
+                            <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest">Add, edit, and manage your portfolio projects. Each project shows as a card on the site.</p>
+
+                            {(projectsData || []).map((proj) => (
+                                <div key={proj.id} className="p-8 bg-white/[0.03] rounded-[2.5rem] border border-white/5 relative group space-y-6">
+                                    <button onClick={() => removeProject(proj.id)} className="absolute top-6 right-6 text-red-500 opacity-0 group-hover:opacity-100 transition-all font-black text-lg">✕</button>
+
+                                    {/* Row 1: Title, Subtitle */}
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 italic">
+                                        <Input label="Project Title" val={proj.title} set={v => updateProject(proj.id, 'title', v)} />
+                                        <Input label="Subtitle" val={proj.subtitle} set={v => updateProject(proj.id, 'subtitle', v)} />
+                                    </div>
+
+                                    {/* Row 2: Category, Status */}
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        <div>
+                                            <label className="text-[9px] font-black text-slate-500 uppercase tracking-widest ml-4 mb-2 block italic">Category</label>
+                                            <select value={proj.category || ''} onChange={e => updateProject(proj.id, 'category', e.target.value)} className="w-full p-4 bg-white/5 border border-white/10 rounded-2xl text-white outline-none focus:border-cyan-500 italic font-medium appearance-none cursor-pointer">
+                                                {CATEGORY_OPTIONS.map(c => <option key={c} value={c} className="bg-slate-900">{c}</option>)}
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label className="text-[9px] font-black text-slate-500 uppercase tracking-widest ml-4 mb-2 block italic">Status</label>
+                                            <select value={proj.status || ''} onChange={e => updateProject(proj.id, 'status', e.target.value)} className="w-full p-4 bg-white/5 border border-white/10 rounded-2xl text-white outline-none focus:border-cyan-500 italic font-medium appearance-none cursor-pointer">
+                                                {STATUS_OPTIONS.map(s => <option key={s} value={s} className="bg-slate-900">{s}</option>)}
+                                            </select>
+                                        </div>
+                                    </div>
+
+                                    {/* Description */}
+                                    <div className="italic">
+                                        <label className="text-[9px] font-black text-slate-500 uppercase tracking-widest ml-4 mb-2 block italic">Description</label>
+                                        <textarea className="w-full p-4 bg-white/5 border border-white/10 rounded-2xl text-white outline-none focus:border-cyan-500 min-h-[100px] resize-none italic font-medium" value={proj.description || ''} onChange={e => updateProject(proj.id, 'description', e.target.value)} />
+                                    </div>
+
+                                    {/* Links */}
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 italic">
+                                        <Input label="Live Demo URL" val={proj.links?.live} set={v => updateProject(proj.id, 'links', { ...proj.links, live: v })} />
+                                        <Input label="GitHub URL" val={proj.links?.github} set={v => updateProject(proj.id, 'links', { ...proj.links, github: v })} />
+                                    </div>
+
+                                    {/* Image URL */}
+                                    <div className="italic">
+                                        <Input label="Image URL (optional)" val={proj.image} set={v => updateProject(proj.id, 'image', v)} />
+                                    </div>
+
+                                    {/* Tech Stack */}
+                                    <div className="space-y-3 border-l-2 border-indigo-500 pl-6 bg-white/[0.02] p-6 rounded-2xl">
+                                        <div className="flex justify-between items-center">
+                                            <h4 className="text-[10px] font-black text-indigo-400 uppercase tracking-widest italic">Tech Stack</h4>
+                                            <button onClick={() => addProjectTech(proj.id)} className="text-[9px] bg-indigo-500/10 text-indigo-400 px-3 py-1 rounded-full font-bold">+ Add</button>
+                                        </div>
+                                        <div className="flex flex-wrap gap-2">
+                                            {(proj.techStack || []).map((t, i) => (
+                                                <div key={i} className="flex items-center bg-indigo-500/10 border border-indigo-400/30 px-3 py-2 rounded-xl">
+                                                    <input className="bg-transparent outline-none text-indigo-300 font-bold w-20 text-xs italic" value={t} onChange={e => updateProjectTech(proj.id, i, e.target.value)} placeholder="Tech" />
+                                                    <button onClick={() => removeProjectTech(proj.id, i)} className="ml-1 text-red-500 text-xs font-black">✕</button>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+
+                                    {/* Highlights */}
+                                    <div className="space-y-3 border-l-2 border-purple-500 pl-6 bg-white/[0.02] p-6 rounded-2xl">
+                                        <div className="flex justify-between items-center">
+                                            <h4 className="text-[10px] font-black text-purple-400 uppercase tracking-widest italic">Key Highlights</h4>
+                                            <button onClick={() => addProjectHighlight(proj.id)} className="text-[9px] bg-purple-500/10 text-purple-400 px-3 py-1 rounded-full font-bold">+ Add</button>
+                                        </div>
+                                        <div className="space-y-2">
+                                            {(proj.highlights || []).map((h, i) => (
+                                                <div key={i} className="flex items-center gap-2">
+                                                    <input className="flex-1 p-3 bg-black/30 rounded-xl border border-white/5 text-white outline-none focus:border-purple-500 text-xs italic font-medium" value={h} onChange={e => updateProjectHighlight(proj.id, i, e.target.value)} placeholder="Highlight feature" />
+                                                    <button onClick={() => removeProjectHighlight(proj.id, i)} className="text-red-500 text-xs font-black">✕</button>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+
+                                    {/* Live Preview Mini */}
+                                    <div className="p-5 bg-black/30 rounded-2xl border border-white/5">
+                                        <p className="text-[8px] font-black text-slate-600 uppercase tracking-widest mb-3">Card Preview</p>
+                                        <div className="flex items-start gap-4">
+                                            <div className="w-16 h-16 rounded-2xl bg-gradient-to-r from-indigo-500 to-purple-500 flex items-center justify-center text-2xl font-black text-white italic shrink-0">
+                                                {(proj.title || '?').split(' ').map(w => w[0]).join('').slice(0, 2)}
+                                            </div>
+                                            <div className="min-w-0">
+                                                <p className="text-sm font-black text-white truncate">{proj.title || 'Untitled Project'}</p>
+                                                <p className="text-[10px] text-cyan-400 font-bold">{proj.subtitle || 'No subtitle'}</p>
+                                                <div className="flex gap-2 mt-2 flex-wrap">
+                                                    <span className={`text-[8px] font-black px-2 py-0.5 rounded-full uppercase tracking-wider ${proj.status === 'Live' ? 'bg-emerald-500/20 text-emerald-400' : proj.status === 'In Progress' ? 'bg-amber-500/20 text-amber-400' : 'bg-cyan-500/20 text-cyan-400'}`}>{proj.status}</span>
+                                                    <span className="text-[8px] font-bold text-slate-500 uppercase">{proj.category}</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            ))}
+
+                            {(!projectsData || projectsData.length === 0) && (
+                                <div className="text-center py-16 bg-white/[0.02] rounded-[2.5rem] border border-dashed border-white/10">
+                                    <p className="text-4xl mb-4">🚀</p>
+                                    <p className="text-sm font-black text-slate-400 italic">No projects yet</p>
+                                    <p className="text-[10px] text-slate-600 mt-2">Click "+ Add Project" to showcase your work</p>
+                                </div>
+                            )}
                         </div>
                     )}
                 </div>
