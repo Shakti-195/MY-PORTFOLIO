@@ -1,6 +1,8 @@
+
 import { initializeApp } from "firebase/app";
 import { getDatabase } from "firebase/database";
-import { getStorage } from "firebase/storage"; // 👈 1. Storage module import kiya
+import { getStorage } from "firebase/storage";
+import { getAuth } from "firebase/auth";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDh8cUZP6UWWDgQZJL6_mL-AghGosXyopQ",
@@ -10,14 +12,12 @@ const firebaseConfig = {
   messagingSenderId: "715947684019",
   appId: "1:715947684019:web:1a1e9d2782dc439a88c0c6",
   measurementId: "G-PPSVMH259Z",
-  // Updated Database URL for Singapore Region
-  databaseURL: "https://myportfolio-4225b-default-rtdb.asia-southeast1.firebasedatabase.app/" 
+  databaseURL:
+    "https://myportfolio-4225b-default-rtdb.asia-southeast1.firebasedatabase.app/",
 };
 
-// Initialize Firebase
 const app = initializeApp(firebaseConfig);
 
-// --- Exports ---
-// 'db' Realtime Database ke liye aur 'storage' Files/PDF upload ke liye
 export const db = getDatabase(app);
-export const storage = getStorage(app); // 👈 2. 'storage' ko export kiya taaki AdminSettings ise use kar sake
+export const storage = getStorage(app);
+export const auth = getAuth(app);

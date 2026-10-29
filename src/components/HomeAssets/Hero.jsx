@@ -1,5 +1,8 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { db } from '../../firebase';
+import { ref, get } from 'firebase/database';
+import { formatCloudinaryDownloadUrl, triggerDirectDownload } from '../../utils/resumeDownload';
 
 function Hero({ data, profilePic, resumePdf }) {
   const [isPhotoOpen, setIsPhotoOpen] = useState(false);
@@ -14,15 +17,51 @@ function Hero({ data, profilePic, resumePdf }) {
     techStack: [],
   };
 
-  const handleDownload = () => {
-    if (!resumePdf) { window.open('/resume.pdf', '_blank'); return; }
-    const link = document.createElement('a');
-    link.href = resumePdf;
-    link.download = `${p.name}_Resume.pdf`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+  const resumeFileName = 'Shakti_Singh_Resume.pdf';
+
+  // Determine resume download URL
+  const isCloudinary = typeof resumePdf === 'string' && resumePdf.includes('res.cloudinary.com');
+  const isHttpUrl = typeof resumePdf === 'string' && (resumePdf.startsWith('http://') || resumePdf.startsWith('https://'));
+  const isDataUri = typeof resumePdf === 'string' && resumePdf.startsWith('data:');
+
+  let resumeHref = '/resume.pdf';
+  if (isCloudinary) {
+    resumeHref = formatCloudinaryDownloadUrl(resumePdf, 'Shakti_Singh_Resume');
+  } else if (isHttpUrl || isDataUri) {
+    resumeHref = resumePdf;
+  }
+
+  const handleResumeClick = async (e) => {
+    // If it's a Cloudinary URL or direct valid link, allow native anchor download
+    if (isCloudinary || isHttpUrl || isDataUri) {
+      return;
+    }
+
+    // If resumePdf is a boolean flag (true), lazily fetch the stored value from Firebase
+    if (resumePdf === true) {
+      e.preventDefault();
+      try {
+        const snapshot = await get(ref(db, 'portfolioResume/pdf'));
+        const pdfData = snapshot.val();
+        if (pdfData && typeof pdfData === 'string') {
+          if (pdfData.includes('res.cloudinary.com')) {
+            const formatted = formatCloudinaryDownloadUrl(pdfData, 'Shakti_Singh_Resume');
+            triggerDirectDownload(formatted, resumeFileName);
+            return;
+          }
+          if (pdfData.startsWith('data:') || pdfData.startsWith('http')) {
+            triggerDirectDownload(pdfData, resumeFileName);
+            return;
+          }
+        }
+      } catch (err) {
+        console.warn('Could not fetch portfolioResume/pdf from Firebase:', err);
+      }
+      // Static fallback
+      triggerDirectDownload('/resume.pdf', resumeFileName);
+    }
   };
+
 
   // Get social links for hero buttons
   const github = (p.socialLinks || []).find(s => s.url?.toLowerCase().includes('github'));
@@ -85,11 +124,17 @@ function Hero({ data, profilePic, resumePdf }) {
               <a href="#contact" className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium rounded-lg transition-all duration-200 shadow-[0_2px_16px_rgba(99,102,241,0.25)] hover:shadow-[0_4px_24px_rgba(99,102,241,0.35)] active:scale-[0.98]">
                 Get in Touch
               </a>
-              <button onClick={handleDownload}
-                className="px-5 py-2.5 bg-white/[0.04] hover:bg-white/[0.07] border border-white/[0.06] text-white text-sm font-medium rounded-lg transition-all duration-200 flex items-center gap-2 active:scale-[0.98]">
+              <a
+                href={resumeHref}
+                onClick={handleResumeClick}
+                download={resumeFileName}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-5 py-2.5 bg-white/[0.04] hover:bg-white/[0.07] border border-white/[0.06] text-white text-sm font-medium rounded-lg transition-all duration-200 flex items-center gap-2 active:scale-[0.98]"
+              >
                 <i className="fa-solid fa-arrow-down text-xs text-indigo-400" />
                 Resume
-              </button>
+              </a>
               {github && (
                 <a href={github.url} target="_blank" rel="noopener noreferrer"
                   className="px-5 py-2.5 bg-white/[0.04] hover:bg-white/[0.07] border border-white/[0.06] text-white text-sm font-medium rounded-lg transition-all duration-200 flex items-center gap-2 active:scale-[0.98]">

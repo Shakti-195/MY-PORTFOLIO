@@ -8,6 +8,25 @@ function Projects({ projects: propsData }) {
   const categories = projects.length > 0 ? ['All', ...new Set(projects.map(p => p.category))] : [];
   const filtered = filter === 'All' ? projects : projects.filter(p => p.category === filter);
 
+  const [failedImages, setFailedImages] = useState({});
+
+  const formatUrl = (url) => {
+    if (!url) return '';
+    const trimmed = String(url).trim();
+    if (!trimmed) return '';
+    if (/^https?:\/\//i.test(trimmed)) return trimmed;
+    return `https://${trimmed}`;
+  };
+
+  const getCleanImageUrl = (url) => {
+    if (!url) return '';
+    let u = String(url).trim();
+    if (u.includes('Shakti-195/Food-Recipe-Planner/main/')) {
+      u = u.replace('/main/', '/Computer-science/');
+    }
+    return u;
+  };
+
   const gradients = [
     'from-indigo-500 to-violet-600',
     'from-cyan-500 to-blue-600',
@@ -69,8 +88,14 @@ function Projects({ projects: propsData }) {
             <AnimatePresence mode="popLayout">
               {filtered.map((proj, i) => {
                 const grad = gradients[i % gradients.length];
+                const projectKey = proj.id || i;
+                const rawImageUrl = getCleanImageUrl(proj.image);
+                const hasValidImage = rawImageUrl && !failedImages[projectKey];
+                const liveUrl = formatUrl(proj.links?.live);
+                const githubUrl = formatUrl(proj.links?.github);
+
                 return (
-                  <motion.div key={proj.id || i}
+                  <motion.div key={projectKey}
                     layout initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.97 }}
                     transition={{ duration: 0.35, delay: i * 0.04 }}
                     className="group bg-white/[0.02] rounded-2xl border border-white/[0.05] overflow-hidden hover:border-white/[0.1] transition-all duration-300"
@@ -79,26 +104,37 @@ function Projects({ projects: propsData }) {
                     <div className={`h-[2px] bg-gradient-to-r ${grad}`} />
 
                     {/* Image */}
-                    <div className="h-40 bg-[#111] relative overflow-hidden">
-                      {proj.image ? (
-                        <img src={proj.image} alt={proj.title} className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500" loading="lazy" />
+                    <div className="h-44 sm:h-48 bg-[#111] relative overflow-hidden">
+                      {hasValidImage ? (
+                        <img
+                          src={rawImageUrl}
+                          alt={proj.title}
+                          className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
+                          loading="lazy"
+                          onError={() => {
+                            setFailedImages(prev => ({ ...prev, [projectKey]: true }));
+                          }}
+                        />
                       ) : (
-                        <div className="w-full h-full flex items-center justify-center">
-                          <div className="absolute inset-0 opacity-[0.04]" style={{
-                            backgroundImage: 'radial-gradient(circle, rgba(255,255,255,0.3) 1px, transparent 1px)',
+                        <div className="w-full h-full flex flex-col items-center justify-center relative">
+                          <div className="absolute inset-0 opacity-[0.05]" style={{
+                            backgroundImage: 'radial-gradient(circle, rgba(255,255,255,0.4) 1px, transparent 1px)',
                             backgroundSize: '16px 16px'
                           }} />
-                          <span className={`text-3xl font-bold font-display bg-gradient-to-r ${grad} bg-clip-text text-transparent`}>
-                            {(proj.title || '?').split(' ').map(w => w[0]).join('').slice(0, 2)}
+                          <div className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${grad} flex items-center justify-center text-white font-bold text-xl shadow-lg shadow-indigo-500/10 mb-1`}>
+                            {(proj.title || '?').split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase()}
+                          </div>
+                          <span className="text-xs text-slate-500 font-medium tracking-wide">
+                            {proj.title}
                           </span>
                         </div>
                       )}
-                      <div className="absolute top-3 right-3">
-                        <span className={`px-2 py-0.5 rounded-md text-[10px] font-medium border ${statusColor(proj.status)}`}>
+                      <div className="absolute top-3 right-3 z-10">
+                        <span className={`px-2 py-0.5 rounded-md text-[10px] font-medium border backdrop-blur-md ${statusColor(proj.status)}`}>
                           {proj.status || 'Active'}
                         </span>
                       </div>
-                      <div className="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-[#111] to-transparent" />
+                      <div className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[#0A0A0A] to-transparent pointer-events-none" />
                     </div>
 
                     {/* Body */}
@@ -128,15 +164,15 @@ function Projects({ projects: propsData }) {
 
                       {/* Links */}
                       <div className="flex gap-2 pt-1">
-                        {proj.links?.live && (
-                          <a href={proj.links.live} target="_blank" rel="noopener noreferrer"
-                            className={`flex-1 py-2 bg-gradient-to-r ${grad} text-white text-xs font-medium rounded-lg text-center hover:opacity-90 transition-all flex items-center justify-center gap-1.5`}>
+                        {liveUrl && (
+                          <a href={liveUrl} target="_blank" rel="noopener noreferrer"
+                            className={`flex-1 py-2 bg-gradient-to-r ${grad} text-white text-xs font-medium rounded-lg text-center hover:opacity-90 active:scale-[0.98] transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-md`}>
                             <i className="fa-solid fa-arrow-up-right-from-square text-[10px]" /> Live
                           </a>
                         )}
-                        {proj.links?.github && (
-                          <a href={proj.links.github} target="_blank" rel="noopener noreferrer"
-                            className="flex-1 py-2 bg-white/[0.04] border border-white/[0.06] text-white text-xs font-medium rounded-lg text-center hover:bg-white/[0.07] transition-all flex items-center justify-center gap-1.5">
+                        {githubUrl && (
+                          <a href={githubUrl} target="_blank" rel="noopener noreferrer"
+                            className="flex-1 py-2 bg-white/[0.04] border border-white/[0.06] text-white text-xs font-medium rounded-lg text-center hover:bg-white/[0.07] active:scale-[0.98] transition-all flex items-center justify-center gap-1.5 cursor-pointer">
                             <i className="fa-brands fa-github text-sm" /> Code
                           </a>
                         )}

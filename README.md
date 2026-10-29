@@ -61,7 +61,8 @@ my-portfolio/
 
 3. Set up Firebase:
    - Create a Firebase project at [Firebase Console](https://console.firebase.google.com/)
-   - Enable Realtime Database
+   - Enable Realtime Database and Firebase Storage
+   - Configure Storage rules to allow the admin to upload resumes and visitors to read the published resume
    - Copy your Firebase config to `src/firebase.js`
 
 4. Start the development server:
