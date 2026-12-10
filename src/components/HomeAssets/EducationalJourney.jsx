@@ -7,7 +7,23 @@ const EducationalJourney = ({ education }) => {
     { id: 3, title: 'B.Tech CSE (IOTBC)', institution: 'Babu Banarasi Das University', period: '2023 – Present', desc: 'IOTBC Specialization (IBM Collab)', color: 'from-violet-500 to-purple-600' }
   ];
 
-  const journey = education?.length > 0 ? education : defaultJourney;
+  // const journey = education?.length > 0 ? education : defaultJourney;
+  // Extract starting year from education period
+const getStartYear = (period = '') => {
+  const match = String(period).match(/\b(?:19|20)\d{2}\b/);
+  return match ? Number(match[0]) : Infinity;
+};
+
+// Automatically sort education timeline (oldest to newest)
+const journey = [...(education?.length > 0 ? education : defaultJourney)]
+  .map((item, index) => ({ item, index }))
+  .sort((a, b) => {
+    return (
+      getStartYear(a.item.period) - getStartYear(b.item.period) ||
+      a.index - b.index
+    );
+  })
+  .map(({ item }) => item);
 
   const fadeUp = {
     hidden: { opacity: 0, y: 16 },

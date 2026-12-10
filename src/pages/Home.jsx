@@ -6,6 +6,8 @@ import About from '../components/HomeAssets/About';
 import Projects from '../components/HomeAssets/Projects';
 import TechStack from '../components/HomeAssets/TechStack';
 import EducationalJourney from '../components/HomeAssets/EducationalJourney';
+import AcademicGrades from '../components/HomeAssets/AcademicGrades';
+
 
 function Home() {
   const [portfolioData, setPortfolioData] = useState(null);
@@ -71,6 +73,11 @@ function Home() {
       <EducationalJourney 
         education={portfolioData?.educationData} 
       />
+
+  <AcademicGrades
+  yearData={portfolioData?.profileData?.yearData}
+  semesterData={portfolioData?.profileData?.semesterData}
+/>
     </div>
   );
 }

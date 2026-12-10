@@ -30,9 +30,13 @@ import {
   FiAlertCircle,
   FiLoader,
   FiMenu,
+  FiChevronUp,
   FiFileText,
   FiCheck,
+  FiArrowUp,
+  FiArrowDown,
 } from 'react-icons/fi';
+
 
 // Admin UID for Firebase Authentication
 const ADMIN_UID = 'LUciupuE57aOBMgNQ7f7NjBm4kw1';
@@ -226,6 +230,7 @@ function AdminSettings({ isOpen, onClose }) {
     try {
       await signOut(auth);
       setIsAuthenticated(false);
+      setMobileMenuOpen(false);
       setPassword('');
       setError('');
     } catch (err) {
@@ -435,6 +440,14 @@ function AdminSettings({ isOpen, onClose }) {
     );
   };
 
+  const moveEducation = (idx, direction) => {
+    const targetIdx = idx + direction;
+    if (targetIdx < 0 || targetIdx >= educationData.length) return;
+    const updated = [...educationData];
+    [updated[idx], updated[targetIdx]] = [updated[targetIdx], updated[idx]];
+    setEducationData(updated);
+  };
+
   // About highlight helpers
   const addHighlight = () => {
     setAboutData((prev) => ({
@@ -447,6 +460,15 @@ function AdminSettings({ isOpen, onClose }) {
       ...prev,
       highlights: (prev.highlights || []).map((h, i) => (i === idx ? { ...h, [field]: value } : h)),
     }));
+  };
+  const moveHighlight = (idx, direction) => {
+    setAboutData((prev) => {
+      const list = [...(prev.highlights || [])];
+      const targetIdx = idx + direction;
+      if (targetIdx < 0 || targetIdx >= list.length) return prev;
+      [list[idx], list[targetIdx]] = [list[targetIdx], list[idx]];
+      return { ...prev, highlights: list };
+    });
   };
   const removeHighlight = (idx) => {
     setAboutData((prev) => ({
@@ -633,19 +655,30 @@ function AdminSettings({ isOpen, onClose }) {
           </div>
           <div className="flex items-center gap-2">
             {isAuthenticated && (
-              <button
-                type="button"
-                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className="p-2 rounded-lg bg-slate-900 border border-slate-800 text-slate-300 hover:text-white"
-                aria-label="Toggle navigation menu"
-              >
-                {mobileMenuOpen ? <FiX className="w-4 h-4" /> : <FiMenu className="w-4 h-4" />}
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="p-2 rounded-lg bg-slate-900 border border-slate-800 text-rose-400 hover:bg-rose-500/10 hover:border-rose-500/30 transition-all"
+                  aria-label="Sign out"
+                  title="Sign out"
+                >
+                  <FiLogOut className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                  className="p-2 rounded-lg bg-slate-900 border border-slate-800 text-slate-300 hover:text-white transition-all"
+                  aria-label="Toggle navigation menu"
+                >
+                  {mobileMenuOpen ? <FiChevronUp className="w-4 h-4" /> : <FiMenu className="w-4 h-4" />}
+                </button>
+              </>
             )}
             <button
               type="button"
               onClick={onClose}
-              className="p-2 rounded-lg bg-slate-900 border border-slate-800 text-slate-400 hover:text-white"
+              className="p-2 rounded-lg bg-slate-900 border border-slate-800 text-slate-400 hover:text-white transition-all"
               aria-label="Close admin modal"
             >
               <FiX className="w-4 h-4" />
@@ -693,7 +726,7 @@ function AdminSettings({ isOpen, onClose }) {
               <button
                 type="button"
                 onClick={handleLogout}
-                className="py-2 px-3 bg-slate-900 border border-slate-800 text-slate-300 rounded-lg text-xs font-medium flex items-center gap-1.5"
+                className="py-2 px-3 bg-rose-500/10 border border-rose-500/30 text-rose-400 hover:bg-rose-500/20 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all"
               >
                 <FiLogOut className="w-3.5 h-3.5" />
                 <span>Sign Out</span>
@@ -1008,16 +1041,40 @@ function AdminSettings({ isOpen, onClose }) {
                     <div className="space-y-4">
                       {(aboutData.highlights || []).map((h, idx) => (
                         <div key={idx} className="bg-slate-900/50 border border-slate-800/90 rounded-2xl p-5 md:p-6 space-y-4 relative group">
-                          <button
-                            type="button"
-                            onClick={() => removeHighlight(idx)}
-                            className="absolute top-4 right-4 p-2 text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 rounded-lg transition-all"
-                            aria-label="Remove highlight card"
-                          >
-                            <FiTrash2 className="w-4 h-4" />
-                          </button>
+                          {/* Action Controls: Move Up, Move Down, Delete */}
+                          <div className="absolute top-4 right-4 flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => moveHighlight(idx, -1)}
+                              disabled={idx === 0}
+                              className="p-2 text-slate-400 hover:text-cyan-400 hover:bg-cyan-500/10 rounded-lg transition-all disabled:opacity-30 disabled:pointer-events-none"
+                              aria-label="Move highlight up"
+                              title="Move Up"
+                            >
+                              <FiArrowUp className="w-4 h-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => moveHighlight(idx, 1)}
+                              disabled={idx === (aboutData.highlights || []).length - 1}
+                              className="p-2 text-slate-400 hover:text-cyan-400 hover:bg-cyan-500/10 rounded-lg transition-all disabled:opacity-30 disabled:pointer-events-none"
+                              aria-label="Move highlight down"
+                              title="Move Down"
+                            >
+                              <FiArrowDown className="w-4 h-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => removeHighlight(idx)}
+                              className="p-2 text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 rounded-lg transition-all"
+                              aria-label="Remove highlight card"
+                              title="Delete Highlight"
+                            >
+                              <FiTrash2 className="w-4 h-4" />
+                            </button>
+                          </div>
 
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pr-8">
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pr-24">
                             <TextInput label="Card Title" value={h.title} onChange={(v) => updateHighlight(idx, 'title', v)} placeholder="e.g. Web Development" />
                             <TextInput label="FontAwesome Icon Class" value={h.icon} onChange={(v) => updateHighlight(idx, 'icon', v)} placeholder="fa-solid fa-code" />
                           </div>
@@ -1463,6 +1520,66 @@ function AdminSettings({ isOpen, onClose }) {
                         ))}
                       </div>
                     </AdminCard>
+
+
+<AdminCard
+  title="Semester-wise SGPA Records"
+  icon={FiAward}
+  action={
+    <button
+      type="button"
+      onClick={() =>
+        addItem('semesterData', {
+          semester: '',
+          sgpa: ''
+        })
+      }
+      className="px-3.5 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 text-xs font-semibold"
+    >
+      + Add Semester
+    </button>
+  }
+>
+  <div className="space-y-3">
+    {(profileData.semesterData || []).map((s, i) => (
+      <div
+        key={i}
+        className="flex items-center gap-3 bg-slate-950/40 p-3 rounded-xl border border-slate-800/80"
+      >
+        <input
+          type="text"
+          value={s.semester || ''}
+          placeholder="e.g. 1st Semester"
+          onChange={(e) =>
+            updateArray('semesterData', i, e.target.value, 'semester')
+          }
+          className="flex-1 px-3.5 py-2 bg-slate-900 border border-slate-800 rounded-lg text-xs text-white outline-none focus:border-cyan-500"
+        />
+
+        <input
+          type="number"
+          step="0.01"
+          value={s.sgpa ?? ''}
+          placeholder="SGPA"
+          onChange={(e) =>
+            updateArray('semesterData', i, e.target.value, 'sgpa')
+          }
+          className="w-28 px-3.5 py-2 bg-slate-900 border border-slate-800 rounded-lg text-xs text-white outline-none focus:border-cyan-500"
+        />
+
+        <button
+          type="button"
+          onClick={() => removeItem('semesterData', i)}
+          className="p-2 text-slate-500 hover:text-rose-400 rounded-lg"
+          aria-label="Remove semester"
+        >
+          <FiTrash2 className="w-4 h-4" />
+        </button>
+      </div>
+    ))}
+  </div>
+</AdminCard>
+
                   </div>
                 )}
 
