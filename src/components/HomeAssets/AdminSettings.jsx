@@ -696,7 +696,7 @@ function AdminSettings({ isOpen, onClose }) {
                 className="py-2 px-3 bg-slate-900 border border-slate-800 text-slate-300 rounded-lg text-xs font-medium flex items-center gap-1.5"
               >
                 <FiLogOut className="w-3.5 h-3.5" />
-                <span>Exit</span>
+                <span>Sign Out</span>
               </button>
             </div>
           </div>
